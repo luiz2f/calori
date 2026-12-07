@@ -19,8 +19,11 @@ App de registro de treino, só para celular, dentro do Calori: mesmo login, mesm
 |---|---|
 | `GET /api/coach/v1/workouts?limit=&offset=&since=AAAA-MM-DD` | treinos mais recentes |
 | `GET /api/coach/v1/workouts/{id}` | um treino |
-| `GET /api/coach/v1/routines` | rotinas |
+| `GET /api/coach/v1/routines` | `routines`, `absGroups` e `absGroupsProvisional` |
 | `GET /api/coach/v1/exercises?q=supino&limit=` | histórico e e1RM por exercício |
+
+## Abdômen do dia
+No fim do treino escolhe-se um grupo (ou nenhum). Grupo = linha de `TrainingRoutine` com id `abs-...`, editado na aba Treinar. Os exercícios entram marcados com `abs` e nunca vão para a rotina. Sem grupo salvo, o app mostra sugestões provisórias copiadas do abdômen das rotinas.
 
 ## Limites conhecidos
 - O aviso de fim de descanso só toca com o app aberto na tela (a tela fica acesa durante o treino). Com o iPhone no modo silencioso pode não sair som.

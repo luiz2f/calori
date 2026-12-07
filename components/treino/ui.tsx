@@ -52,25 +52,40 @@ export function Btn({
 export function Sheet({
   title,
   onClose,
+  top,
   children
 }: {
   title?: string
   onClose: () => void
+  /** para folhas com campo de texto: no topo o teclado do iOS não empurra a tela */
+  top?: boolean
   children: React.ReactNode
 }) {
   return (
     <div
-      className='fixed inset-0 z-50 flex flex-col justify-end bg-black/70'
+      className={clsx(
+        'fixed inset-0 z-50 flex flex-col bg-black/70',
+        top ? 'justify-start' : 'justify-end'
+      )}
       onClick={onClose}
     >
       <div
         role='dialog'
         aria-label={title}
-        className='mx-auto max-h-[85%] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#141416] p-4'
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
+        className={clsx(
+          'mx-auto w-full max-w-lg overflow-y-auto overscroll-contain bg-[#141416] p-4',
+          top ? 'max-h-[80%] rounded-b-3xl' : 'max-h-[85%] rounded-t-3xl'
+        )}
+        style={
+          top
+            ? { paddingTop: 'calc(env(safe-area-inset-top) + 0.75rem)' }
+            : { paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }
+        }
         onClick={e => e.stopPropagation()}
       >
-        <div className='mx-auto mb-3 h-1 w-10 rounded-full bg-[#48484a]' />
+        {!top && (
+          <div className='mx-auto mb-3 h-1 w-10 rounded-full bg-[#48484a]' />
+        )}
         {title && <h2 className='mb-3 text-center font-bold'>{title}</h2>}
         <div className='flex flex-col gap-2'>{children}</div>
       </div>

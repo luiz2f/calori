@@ -10,6 +10,7 @@ import {
   sortByDateDesc,
   volumeOf
 } from '@/lib/treino/stats'
+import { absGroups, planRoutines } from '@/lib/treino/abs'
 import type { Routine, Workout } from '@/lib/treino/types'
 import { formatDate, secondsOf } from './Details'
 import type { Store } from './store'
@@ -22,16 +23,20 @@ export function RoutinesTab({
   onStart,
   onStartEmpty,
   onEdit,
-  onNew
+  onNew,
+  onNewAbs
 }: {
   store: Store
   onStart: (r: Routine) => void
   onStartEmpty: () => void
   onEdit: (r: Routine) => void
   onNew: () => void
+  onNewAbs: () => void
 }) {
   const [menu, setMenu] = useState<Routine | null>(null)
-  const { routines, workouts } = store.state
+  const { workouts } = store.state
+  const routines = planRoutines(store.state.routines)
+  const abs = absGroups(store.state.routines)
   const lastDone = (r: Routine) =>
     sortByDateDesc(workouts).find(
       w => w.routineId === r.id || w.title === r.name
@@ -99,6 +104,52 @@ export function RoutinesTab({
         <p className='py-6 text-center text-[#8e8e93]'>
           Nenhuma rotina ainda.
         </p>
+      )}
+      <div className='flex items-center justify-between pt-4'>
+        <h2 className='text-lg font-bold'>Grupos de abdômen</h2>
+        <button
+          type='button'
+          onClick={onNewAbs}
+          className='p-2 text-[#3d8bf7]'
+        >
+          Novo grupo
+        </button>
+      </div>
+      {abs.provisional && !!abs.groups.length && (
+        <p className='text-sm text-[#8e8e93]'>
+          Provisórios, copiados da sua ficha. Transforme em grupos para editar.
+        </p>
+      )}
+      {abs.groups.map(g => (
+        <button
+          key={g.id}
+          type='button'
+          disabled={abs.provisional}
+          onClick={() => onEdit(g)}
+          className='block w-full rounded-2xl bg-[#1c1c1e] p-4 text-left'
+        >
+          <span className='block font-bold'>{g.name}</span>
+          <span className='block text-[#8e8e93]'>
+            {g.exercises
+              .map(e => `${e.sets.length}× ${e.name}`)
+              .join(', ') || 'Sem exercícios'}
+          </span>
+        </button>
+      ))}
+      {abs.provisional && !!abs.groups.length && (
+        <Btn
+          className='w-full'
+          onClick={() =>
+            store.dispatch(
+              ...abs.groups.map(data => ({
+                op: 'putRoutine' as const,
+                data
+              }))
+            )
+          }
+        >
+          Transformar em grupos editáveis
+        </Btn>
       )}
       {menu && (
         <Sheet title={menu.name} onClose={() => setMenu(null)}>

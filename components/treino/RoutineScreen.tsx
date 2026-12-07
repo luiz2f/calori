@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { isAbsGroup } from '@/lib/treino/abs'
 import { historyOf } from '@/lib/treino/stats'
 import type { Routine } from '@/lib/treino/types'
 import ExerciseList from './ExerciseList'
@@ -20,6 +21,7 @@ export default function RoutineScreen({
   const [routine, setRoutine] = useState(initial)
   const confirm = useConfirm()
   const { state, dispatch } = store
+  const abs = isAbsGroup(initial)
   const dirty = JSON.stringify(routine) !== JSON.stringify(initial)
 
   const close = () =>
@@ -35,7 +37,15 @@ export default function RoutineScreen({
   return (
     <div className='flex h-full flex-col'>
       <TopBar
-        title={isNew ? 'Nova rotina' : 'Editar rotina'}
+        title={
+          abs
+            ? isNew
+              ? 'Novo grupo de abs'
+              : 'Editar grupo'
+            : isNew
+              ? 'Nova rotina'
+              : 'Editar rotina'
+        }
         left={
           <button type='button' onClick={close} className='p-2 text-[#3d8bf7]'>
             Cancelar
@@ -67,7 +77,7 @@ export default function RoutineScreen({
           <div className='px-4 pt-4'>
             <input
               className={inputClass}
-              placeholder='Nome da rotina'
+              placeholder={abs ? 'Nome do grupo' : 'Nome da rotina'}
               value={routine.name}
               onChange={e =>
                 setRoutine(r => ({ ...r, name: e.target.value }))
@@ -84,7 +94,7 @@ export default function RoutineScreen({
                 confirm({
                   title: `Excluir ${initial.name}?`,
                   text: 'O histórico de treinos não é apagado.',
-                  yes: 'Excluir rotina',
+                  yes: abs ? 'Excluir grupo' : 'Excluir rotina',
                   danger: true,
                   onYes: () => {
                     dispatch({ op: 'deleteRoutine', id: routine.id })
@@ -93,7 +103,7 @@ export default function RoutineScreen({
                 })
               }
             >
-              Excluir rotina
+              {abs ? 'Excluir grupo' : 'Excluir rotina'}
             </Btn>
           )
         }

@@ -85,6 +85,7 @@ function exercise(v: unknown): ExerciseEntry {
   if (o.sessionNote) {
     out.sessionNote = str(o.sessionNote, 'sessionNote', 2000, true)
   }
+  if (o.abs) out.abs = id(o.abs)
   return out
 }
 

@@ -83,7 +83,7 @@ export function routineFromWorkout(
 ): Routine {
   return {
     ...routine,
-    exercises: exercises.map(e => {
+    exercises: exercises.filter(e => !e.abs).map(e => {
       const { sessionNote: _ignored, ...rest } = e
       return {
         ...rest,
@@ -108,7 +108,7 @@ export function structureChanged(
 ): boolean {
   const shape = (l: ExerciseEntry[]) =>
     l.map(e => `${e.name}:${e.sets.length}`).join('|')
-  return shape(routine.exercises) !== shape(exercises)
+  return shape(routine.exercises) !== shape(exercises.filter(e => !e.abs))
 }
 
 export function repeatWorkout(

@@ -20,6 +20,8 @@ export type Active = {
   exercises: ExerciseEntry[]
   restEndsAt?: number | null
   restTotal?: number
+  /** grupo de abdômen escolhido (null = nenhum) */
+  absChoice?: string | null
 }
 
 export type SyncStatus = 'ok' | 'syncing' | 'offline' | 'auth' | 'error'
@@ -58,6 +60,7 @@ export function useStore(userId: string) {
   const [status, setStatus] = useState<SyncStatus>('ok')
   const queueRef = useRef<Op[]>([])
   const serverRef = useRef<State>(EMPTY)
+  const activeRef = useRef<Active | null>(null)
   const busy = useRef(false)
 
   const saveQueue = (q: Op[]) => {
@@ -124,7 +127,8 @@ export function useStore(userId: string) {
     }
     queueRef.current = read<Op[]>(k('queue'), [])
     setQueue(queueRef.current)
-    setActiveState(read<Active | null>(k('active'), null))
+    activeRef.current = read<Active | null>(k('active'), null)
+    setActiveState(activeRef.current)
     setReady(true)
     refresh()
 
@@ -151,11 +155,13 @@ export function useStore(userId: string) {
 
   const setActive = useCallback(
     (next: Active | null | ((prev: Active | null) => Active | null)) => {
-      setActiveState(prev => {
-        const value = typeof next === 'function' ? next(prev) : next
-        write(k('active'), value)
-        return value
-      })
+      // grava na hora, não só no próximo render: o iOS pode matar o app
+      // logo depois de a tela apagar
+      const value =
+        typeof next === 'function' ? next(activeRef.current) : next
+      activeRef.current = value
+      write(k('active'), value)
+      setActiveState(value)
     },
     [userId]
   )

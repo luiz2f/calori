@@ -109,7 +109,7 @@ export function NewExercise({
       on ? 'bg-[#3d8bf7]' : 'bg-[#2c2c2e]'
     )
   return (
-    <Sheet title='Novo exercício' onClose={onClose}>
+    <Sheet top title='Novo exercício' onClose={onClose}>
       <input
         className={inputClass}
         placeholder='Nome'
