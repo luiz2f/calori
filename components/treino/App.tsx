@@ -14,6 +14,7 @@ import type { Routine, Workout } from '@/lib/treino/types'
 import { ExerciseDetail, WorkoutDetail } from './Details'
 import { ExerciseSearch, NewExercise } from './ExercisePicker'
 import RoutineScreen from './RoutineScreen'
+import { disableRestAlarm, useRestAlarm } from './RestAlarm'
 import { Active, uid, useStore } from './store'
 import { HistoryTab, ProfileTab, RoutinesTab } from './Tabs'
 import { ConfirmProvider, TopBar, useConfirm } from './ui'
@@ -41,6 +42,7 @@ function Inner({ userId }: { userId: string }) {
   const [exercise, setExercise] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const { state, active, setActive, dispatch, status, pending } = store
+  useRestAlarm(active?.restEndsAt)
 
   useEffect(() => {
     const sw = navigator.serviceWorker
@@ -284,6 +286,7 @@ function Inner({ userId }: { userId: string }) {
                     yes: 'Sair',
                     danger: true,
                     onYes: async () => {
+                      await disableRestAlarm().catch(() => {})
                       await logoutTreino()
                       window.location.replace('/hevy')
                     }
