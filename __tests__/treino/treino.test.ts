@@ -2,6 +2,8 @@ import { typeKey } from '@/components/treino/Keypad'
 import { coachExercises, coachWorkout } from '@/lib/treino/coach'
 import {
   completeSet,
+  endOf,
+  withStartTime,
   finishedExercises,
   fromRoutine,
   ghostSets,
@@ -116,5 +118,20 @@ describe('formato do coach', () => {
   it('busca histórico sem acento', () => {
     const [found] = coachExercises([workout], 'supino reto', 5)
     expect(found).toMatchObject({ timesPerformed: 1, history: [{ e1rmKg: 72 }] })
+  })
+})
+
+describe('horário do treino', () => {
+  const startedAt = new Date(2026, 11, 7, 18, 19).toISOString()
+  it('troca só a hora; em andamento, futuro vira véspera', () => {
+    const t = new Date(withStartTime(startedAt, '17:00', null))
+    expect([t.getDate(), t.getHours(), t.getMinutes()]).toEqual([7, 17, 0])
+    const now = new Date(2026, 11, 7, 23, 0).getTime()
+    expect(new Date(withStartTime(startedAt, '23:30', now)).getDate()).toBe(6)
+  })
+  it('fim: duração fixada vence o fim salvo e o relógio', () => {
+    const now = Date.parse(startedAt) + 5 * 3600_000
+    expect(endOf({ startedAt }, now)).toBe(now)
+    expect(endOf({ startedAt, durationSecs: 3600 }, now)).toBe(Date.parse(startedAt) + 3600_000)
   })
 })

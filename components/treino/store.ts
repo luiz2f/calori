@@ -17,6 +17,8 @@ export type Active = {
   startedAt: string
   /** preenchido quando está editando um treino já salvo */
   endedAt?: string
+  /** duração corrigida à mão num treino em andamento (para o cronômetro) */
+  durationSecs?: number | null
   exercises: ExerciseEntry[]
   restEndsAt?: number | null
   restTotal?: number

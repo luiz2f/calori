@@ -66,6 +66,38 @@ export function completeSet(set: SetEntry, prev: SetEntry | null): SetEntry {
   }
 }
 
+/** Acima disso o mais provável é ter esquecido de concluir. */
+export const LONG_WORKOUT_SECS = 2 * 60 * 60
+export const SUGGESTED_SECS = 60 * 60
+
+/**
+ * Troca o horário de início (HH:MM, hora do aparelho) mantendo o dia.
+ * Num treino em andamento, um horário "no futuro" só pode ser da véspera.
+ */
+export function withStartTime(
+  startedAt: string,
+  time: string,
+  now: number | null
+): string {
+  const [h, m] = time.split(':').map(Number)
+  if (!Number.isInteger(h) || !Number.isInteger(m)) return startedAt
+  const d = new Date(startedAt)
+  d.setHours(h, m, 0, 0)
+  if (now !== null && d.getTime() > now) d.setDate(d.getDate() - 1)
+  return d.toISOString()
+}
+
+/** Fim do treino: duração fixada à mão, senão o fim salvo, senão agora. */
+export function endOf(
+  a: { startedAt: string; endedAt?: string | null; durationSecs?: number | null },
+  now: number
+): number {
+  if (a.durationSecs != null) {
+    return Date.parse(a.startedAt) + a.durationSecs * 1000
+  }
+  return a.endedAt ? Date.parse(a.endedAt) : now
+}
+
 /** Só o que foi marcado entra no treino salvo. */
 export function finishedExercises(list: ExerciseEntry[]): ExerciseEntry[] {
   return list
