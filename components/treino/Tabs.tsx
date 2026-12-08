@@ -14,6 +14,7 @@ import { absGroups, planRoutines } from '@/lib/treino/abs'
 import type { Routine, Workout } from '@/lib/treino/types'
 import { formatDate, secondsOf } from './Details'
 import type { Store } from './store'
+import { RestAlarmSetting } from './RestAlarm'
 import { Btn, Sheet } from './ui'
 
 const DAY = 86400000
@@ -306,6 +307,7 @@ export function ProfileTab({
           Conta só o músculo principal do exercício.
         </p>
       </section>
+      <RestAlarmSetting />
       <Btn className='w-full' onClick={() => store.refresh()}>
         Sincronizar agora
       </Btn>
