@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from 'react'
 import { IoChevronDown, IoStopwatchOutline } from 'react-icons/io5'
 import { chooseAbs } from '@/lib/treino/abs'
 import {
+  endOf,
   finishedExercises,
+  LONG_WORKOUT_SECS,
   routineFromWorkout,
-  structureChanged
+  structureChanged,
+  SUGGESTED_SECS
 } from '@/lib/treino/session'
 import {
   formatClock,
@@ -16,6 +19,7 @@ import {
 } from '@/lib/treino/stats'
 import type { ExerciseEntry, Op, Workout } from '@/lib/treino/types'
 import AbsPicker from './AbsPicker'
+import DurationSheet from './DurationSheet'
 import ExerciseList from './ExerciseList'
 import { Active, Store, uid } from './store'
 import { Btn, inputClass, Sheet, TopBar, useConfirm } from './ui'
@@ -108,6 +112,9 @@ export default function WorkoutScreen({
   const editing = !!active.endedAt
   const [finishing, setFinishing] = useState(false)
   const [timerSheet, setTimerSheet] = useState(false)
+  const [durationSheet, setDurationSheet] = useState(false)
+  // treino longo demais: null = padrão (1h ao concluir, manter ao editar)
+  const [asHour, setAsHour] = useState<boolean | null>(null)
   const [updateRoutine, setUpdateRoutine] = useState(false)
   const beeped = useRef<number | null>(null)
   useWakeLock()
@@ -115,8 +122,11 @@ export default function WorkoutScreen({
   const patch = (p: Partial<Active>) =>
     setActive(a => (a ? { ...a, ...p } : a))
 
-  const end = active.endedAt ? new Date(active.endedAt).getTime() : now
-  const seconds = (end - new Date(active.startedAt).getTime()) / 1000
+  const seconds =
+    (endOf(active, now) - new Date(active.startedAt).getTime()) / 1000
+  const tooLong = seconds > LONG_WORKOUT_SECS
+  const useHour = tooLong && (asHour ?? !editing)
+  const savedSecs = useHour ? SUGGESTED_SECS : seconds
   const restLeft = active.restEndsAt ? (active.restEndsAt - now) / 1000 : 0
 
   useEffect(() => {
@@ -179,7 +189,11 @@ export default function WorkoutScreen({
       title: active.title.trim() || 'Treino',
       notes: active.notes,
       startedAt: active.startedAt,
-      endedAt: active.endedAt ?? new Date().toISOString(),
+      endedAt: new Date(
+        useHour
+          ? Date.parse(active.startedAt) + SUGGESTED_SECS * 1000
+          : endOf(active, Date.now())
+      ).toISOString(),
       exercises: done
     }
     const ops: Op[] = [{ op: 'putWorkout', data: workout }]
@@ -212,7 +226,14 @@ export default function WorkoutScreen({
           </div>
         }
         title={
-          <span className='text-[#3d8bf7]'>{formatDuration(seconds)}</span>
+          <button
+            type='button'
+            aria-label='Ajustar horário'
+            onClick={() => setDurationSheet(true)}
+            className='min-h-11 px-3 font-bold text-[#3d8bf7]'
+          >
+            {formatDuration(seconds)}
+          </button>
         }
         right={
           <>
@@ -257,7 +278,12 @@ export default function WorkoutScreen({
               ['Volume', `${volumeOf(active.exercises)} kg`],
               ['Séries', String(setCountOf(active.exercises))]
             ].map(([label, value]) => (
-              <div key={label}>
+              <div
+                key={label}
+                onClick={
+                  label === 'Duração' ? () => setDurationSheet(true) : undefined
+                }
+              >
                 <p className='text-sm text-[#8e8e93]'>{label}</p>
                 <p className='text-lg'>{value}</p>
               </div>
@@ -370,6 +396,17 @@ export default function WorkoutScreen({
         </Sheet>
       )}
 
+      {durationSheet && (
+        <DurationSheet
+          startedAt={active.startedAt}
+          seconds={seconds}
+          editing={editing}
+          fixed={active.durationSecs != null}
+          onChange={patch}
+          onClose={() => setDurationSheet(false)}
+        />
+      )}
+
       {finishing && (
         <Sheet
           top
@@ -390,9 +427,33 @@ export default function WorkoutScreen({
             onChange={e => patch({ notes: e.target.value })}
           />
           <p className='text-center text-[#a0a0a5]'>
-            {formatDuration(seconds)} · {volumeOf(done)} kg ·{' '}
+            {formatDuration(savedSecs)} · {volumeOf(done)} kg ·{' '}
             {setCountOf(done)} séries
           </p>
+          {tooLong && (
+            <div className='rounded-xl bg-[#2e2610] p-3'>
+              <p className='mb-2 text-center text-[#f0b43c]'>
+                O cronômetro marca {formatDuration(seconds)}. Salvar como 1
+                hora?
+              </p>
+              <div className='grid grid-cols-2 gap-2'>
+                <Btn
+                  tone={useHour ? 'blue' : 'dark'}
+                  aria-pressed={useHour}
+                  onClick={() => setAsHour(true)}
+                >
+                  1 hora
+                </Btn>
+                <Btn
+                  tone={useHour ? 'dark' : 'blue'}
+                  aria-pressed={!useHour}
+                  onClick={() => setAsHour(false)}
+                >
+                  Manter
+                </Btn>
+              </div>
+            </div>
+          )}
           {pendingSets > 0 && (
             <p className='text-center text-[#f0b43c]'>
               {pendingSets} série(s) sem ✓ não serão salvas.
