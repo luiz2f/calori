@@ -26,6 +26,7 @@ import type {
 import ExercisePicker from './ExercisePicker'
 import Keypad, { KeypadKey, typeKey } from './Keypad'
 import { uid } from './store'
+import SwipeRow from './SwipeRow'
 import { Avatar, Btn, inputClass, Sheet } from './ui'
 
 type Field = 'kg' | 'reps' | 'secs' | 'repMin' | 'repMax'
@@ -86,6 +87,7 @@ export default function ExerciseList({
   onSetDone,
   onHistory,
   header,
+  after,
   footer
 }: {
   mode: 'workout' | 'routine'
@@ -98,6 +100,8 @@ export default function ExerciseList({
   onSetDone?: (exercise: ExerciseEntry) => void
   onHistory?: (name: string) => void
   header?: React.ReactNode
+  /** logo depois dos exercícios */
+  after?: React.ReactNode
   footer?: React.ReactNode
 }) {
   const [focus, setFocus] = useState<Focus | null>(null)
@@ -108,6 +112,7 @@ export default function ExerciseList({
     [string, 'note' | 'sessionNote'] | null
   >(null)
   const [picker, setPicker] = useState<{ replace?: string } | null>(null)
+  const [swiped, setSwiped] = useState<string | null>(null)
   const workout = mode === 'workout'
 
   const patch = (id: string, fn: (e: ExerciseEntry) => ExerciseEntry) =>
@@ -352,15 +357,31 @@ export default function ExerciseList({
                   s.repMin != null
                     ? `${s.repMin}-${s.repMax ?? s.repMin}`
                     : ''
+                const row = `${e.uid}:${i}`
                 return (
-                  <div
+                  <SwipeRow
                     key={i}
+                    label={`Apagar série ${i + 1} de ${e.name}`}
+                    open={swiped === row}
+                    onOpenChange={isOpen => {
+                      if (isOpen) setFocus(null)
+                      setSwiped(isOpen ? row : null)
+                    }}
+                    onDelete={() => {
+                      setSwiped(null)
+                      setFocus(null)
+                      patch(e.uid, x => ({
+                        ...x,
+                        sets: x.sets.filter((_, j) => j !== i)
+                      }))
+                    }}
+                    className={
+                      workout && s.done ? 'bg-[#1c3015]' : 'bg-black'
+                    }
+                  >
+                  <div
                     data-done={s.done ? 'true' : undefined}
-                    className={clsx(
-                      'grid items-center gap-2 px-4 py-1',
-                      cols,
-                      workout && s.done && 'bg-[#1c3015]'
-                    )}
+                    className={clsx('grid items-center gap-2 px-4 py-1', cols)}
                   >
                     <button
                       type='button'
@@ -419,6 +440,7 @@ export default function ExerciseList({
                       </button>
                     )}
                   </div>
+                  </SwipeRow>
                 )
               })}
               <div className='px-4 pt-2'>
@@ -445,6 +467,7 @@ export default function ExerciseList({
           )
         })}
         <div className='space-y-3 px-4 pt-6'>
+          {after}
           <Btn tone='blue' className='w-full' onClick={() => setPicker({})}>
             <IoAdd /> Adicionar exercício
           </Btn>
@@ -587,6 +610,7 @@ export default function ExerciseList({
 
       {noteFor && noteEx && (
         <Sheet
+          top
           title={noteFor[1] === 'note' ? 'Nota fixa' : 'Nota deste treino'}
           onClose={() => setNoteFor(null)}
         >

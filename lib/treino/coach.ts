@@ -31,6 +31,7 @@ export function coachWorkout(w: Workout) {
     exercises: w.exercises.map(e => ({
       name: e.name,
       muscle: e.muscle,
+      ...(e.abs ? { absOfTheDay: true } : {}),
       ...(e.sessionNote ? { note: e.sessionNote } : {}),
       sets: e.sets.map(s => setText(s, e.kind))
     }))

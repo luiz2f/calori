@@ -26,6 +26,8 @@ export type ExerciseEntry = {
   /** descanso em segundos; 0 = desligado */
   rest: number
   superset: number | null
+  /** id do grupo de abdômen escolhido no dia; não vai para a rotina */
+  abs?: string
   sets: SetEntry[]
 }
 

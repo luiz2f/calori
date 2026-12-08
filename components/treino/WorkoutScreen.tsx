@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { IoChevronDown, IoStopwatchOutline } from 'react-icons/io5'
+import { chooseAbs } from '@/lib/treino/abs'
 import {
   finishedExercises,
   routineFromWorkout,
@@ -14,8 +15,9 @@ import {
   volumeOf
 } from '@/lib/treino/stats'
 import type { ExerciseEntry, Op, Workout } from '@/lib/treino/types'
+import AbsPicker from './AbsPicker'
 import ExerciseList from './ExerciseList'
-import type { Active, Store } from './store'
+import { Active, Store, uid } from './store'
 import { Btn, inputClass, Sheet, TopBar, useConfirm } from './ui'
 
 let audio: AudioContext | null = null
@@ -47,8 +49,16 @@ function beep() {
 function useNow() {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500)
-    return () => clearInterval(t)
+    const tick = () => setNow(Date.now())
+    const t = setInterval(tick, 500)
+    // ao voltar da tela apagada, atualiza na hora
+    // sem captura: "focus" aqui é o da janela, não o de cada botão
+    const events = ['visibilitychange', 'pageshow', 'focus']
+    events.forEach(e => window.addEventListener(e, tick))
+    return () => {
+      clearInterval(t)
+      events.forEach(e => window.removeEventListener(e, tick))
+    }
   }, [])
   return now
 }
@@ -66,10 +76,16 @@ function useWakeLock() {
         // sem suporte ou bateria fraca: segue sem
       }
     }
+    // o iOS pode recusar ou soltar a trava: pede de novo num toque
+    const retry = () => {
+      if (!lock || lock.released) request()
+    }
     request()
     document.addEventListener('visibilitychange', request)
+    document.addEventListener('click', retry)
     return () => {
       document.removeEventListener('visibilitychange', request)
+      document.removeEventListener('click', retry)
       lock?.release().catch(() => {})
     }
   }, [])
@@ -109,8 +125,13 @@ export default function WorkoutScreen({
     beeped.current = endsAt
     // não apita se o descanso venceu há muito tempo (app estava fechado)
     if (now - endsAt < 15000) beep()
-    patch({ restEndsAt: null })
   }, [now, active.restEndsAt])
+
+  // vencido há pouco continua na tela: sumir sozinho parecia reinício
+  const restOver =
+    !editing && active.restEndsAt && restLeft <= 0 && -restLeft < 15 * 60
+      ? -restLeft
+      : null
 
   const startRest = (rest: number) => {
     unlockAudio()
@@ -243,6 +264,23 @@ export default function WorkoutScreen({
             ))}
           </div>
         }
+        after={
+          <AbsPicker
+            routines={state.routines}
+            exercises={active.exercises}
+            choice={
+              active.absChoice !== undefined
+                ? active.absChoice
+                : (active.exercises.findLast(e => e.abs)?.abs ?? null)
+            }
+            onChoose={group =>
+              patch({
+                absChoice: group?.id ?? null,
+                exercises: chooseAbs(active.exercises, group, uid)
+              })
+            }
+          />
+        }
         footer={
           <Btn tone='danger' className='w-full' onClick={discard}>
             {editing ? 'Descartar alterações' : 'Descartar treino'}
@@ -294,6 +332,26 @@ export default function WorkoutScreen({
         </div>
       )}
 
+      {restOver !== null && (
+        <div
+          data-testid='rest-done'
+          className='flex shrink-0 items-center justify-between gap-2 bg-[#1c3015] p-2 pl-4'
+          style={{
+            paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)'
+          }}
+        >
+          <span className='font-medium'>
+            Descanso acabou há{' '}
+            <span className='tabular-nums'>
+              {formatClock(Math.floor(restOver))}
+            </span>
+          </span>
+          <Btn tone='blue' onClick={() => patch({ restEndsAt: null })}>
+            OK
+          </Btn>
+        </div>
+      )}
+
       {timerSheet && (
         <Sheet title='Cronômetro' onClose={() => setTimerSheet(false)}>
           <div className='grid grid-cols-3 gap-2'>
@@ -314,6 +372,7 @@ export default function WorkoutScreen({
 
       {finishing && (
         <Sheet
+          top
           title={editing ? 'Salvar treino' : 'Concluir treino'}
           onClose={() => setFinishing(false)}
         >

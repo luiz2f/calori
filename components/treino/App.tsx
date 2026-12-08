@@ -8,6 +8,7 @@ import {
   IoTime
 } from 'react-icons/io5'
 import { logoutTreino } from '@/actions/treino'
+import { ABS_PREFIX, planRoutines } from '@/lib/treino/abs'
 import { fromRoutine, repeatWorkout } from '@/lib/treino/session'
 import type { Routine, Workout } from '@/lib/treino/types'
 import { ExerciseDetail, WorkoutDetail } from './Details'
@@ -54,6 +55,17 @@ function Inner({ userId }: { userId: string }) {
         worker?.postMessage(['/hevy', ...used])
       })
       .catch(() => {})
+  }, [])
+
+  // o iOS às vezes deixa a página rolada depois que o teclado fecha
+  useEffect(() => {
+    const settle = () =>
+      setTimeout(() => {
+        const el = document.activeElement
+        if (!el?.matches('input, textarea')) window.scrollTo(0, 0)
+      }, 50)
+    document.addEventListener('focusout', settle)
+    return () => document.removeEventListener('focusout', settle)
   }, [])
 
   // reabre direto no treino em andamento
@@ -106,7 +118,23 @@ function Inner({ userId }: { userId: string }) {
   const newRoutine = (exercises: Routine['exercises'], name = '') =>
     setRoutine({
       isNew: true,
-      data: { id: uid(), name, position: state.routines.length, exercises }
+      data: {
+        id: uid(),
+        name,
+        position: planRoutines(state.routines).length,
+        exercises
+      }
+    })
+
+  const newAbsGroup = () =>
+    setRoutine({
+      isNew: true,
+      data: {
+        id: ABS_PREFIX + uid(),
+        name: '',
+        position: state.routines.length,
+        exercises: []
+      }
     })
 
   const workout = state.workouts.find(w => w.id === workoutId)
@@ -158,7 +186,7 @@ function Inner({ userId }: { userId: string }) {
           onSaveRoutine={() => {
             setWorkoutId(null)
             newRoutine(
-              repeatWorkout(workout, uid).map(e => ({
+              repeatWorkout(workout, uid).filter(e => !e.abs).map(e => ({
                 ...e,
                 sets: e.sets.map(({ done: _d, rpe: _r, ...s }) => ({
                   ...s,
@@ -237,6 +265,7 @@ function Inner({ userId }: { userId: string }) {
                 }
                 onEdit={r => setRoutine({ data: r, isNew: false })}
                 onNew={() => newRoutine([])}
+                onNewAbs={newAbsGroup}
               />
             ) : tab === 'history' ? (
               <HistoryTab

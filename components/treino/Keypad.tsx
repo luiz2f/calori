@@ -43,24 +43,22 @@ export function typeKey(
   return base === '0' ? key.digit : base + key.digit
 }
 
-export default function Keypad({
-  decimal,
-  onKey
+/* Fora do Keypad: definido dentro, cada render (o cronômetro roda a cada
+   500 ms) recriava os botões e podia engolir um toque. */
+function Key({
+  onKey,
+  k,
+  label,
+  className,
+  aria
 }: {
-  decimal: boolean
   onKey: (k: KeypadKey) => void
+  k: KeypadKey
+  label: React.ReactNode
+  className?: string
+  aria?: string
 }) {
-  const Key = ({
-    k,
-    label,
-    className,
-    aria
-  }: {
-    k: KeypadKey
-    label: React.ReactNode
-    className?: string
-    aria?: string
-  }) => (
+  return (
     <button
       type='button'
       aria-label={aria}
@@ -73,7 +71,18 @@ export default function Keypad({
       {label}
     </button>
   )
-  const digit = (d: string) => <Key k={{ digit: d }} label={d} />
+}
+
+export default function Keypad({
+  decimal,
+  onKey
+}: {
+  decimal: boolean
+  onKey: (k: KeypadKey) => void
+}) {
+  const digit = (d: string) => (
+    <Key onKey={onKey} k={{ digit: d }} label={d} />
+  )
   const side = 'bg-[#1c1c1e]'
 
   return (
@@ -87,6 +96,7 @@ export default function Keypad({
         {digit('2')}
         {digit('3')}
         <Key
+          onKey={onKey}
           k='hide'
           aria='Fechar teclado'
           className={side}
@@ -95,24 +105,26 @@ export default function Keypad({
         {digit('4')}
         {digit('5')}
         {digit('6')}
-        <Key k='plus' aria='Somar 1' className={side} label='+' />
+        <Key onKey={onKey} k='plus' aria='Somar 1' className={side} label='+' />
         {digit('7')}
         {digit('8')}
         {digit('9')}
-        <Key k='minus' aria='Subtrair 1' className={side} label='−' />
+        <Key onKey={onKey} k='minus' aria='Subtrair 1' className={side} label='−' />
         {decimal ? (
-          <Key k={{ digit: ',' }} aria='Vírgula' className={side} label=',' />
+          <Key onKey={onKey} k={{ digit: ',' }} aria='Vírgula' className={side} label=',' />
         ) : (
           <span />
         )}
         {digit('0')}
         <Key
+          onKey={onKey}
           k='back'
           aria='Apagar'
           className='bg-transparent'
           label={<IoBackspaceOutline />}
         />
         <Key
+          onKey={onKey}
           k='ok'
           aria='OK'
           className='bg-[#62c466] text-white'
