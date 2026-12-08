@@ -30,7 +30,7 @@ No fim do treino escolhe-se um grupo (ou nenhum). Grupo = linha de `TrainingRout
 
 ## Aviso de fim de descanso (Web Push)
 - Ativar em **Perfil**, no app instalado na tela de início (iOS 16.4+). Aba do Safari/Chrome não recebe.
-- `app/api/treino/aviso` guarda a inscrição (`TrainingPush`) e espera o descanso na própria função (`after`, `maxDuration = 300`); por isso vale até 4:50.
+- `app/api/treino/aviso` guarda a inscrição (`TrainingPush`) e espera o descanso na própria função (`after`, `maxDuration = 300`, que exige `"fluid": true` no `vercel.json`); por isso vale até 4:50.
 - O app cancela/remarca ao pular, ajustar, concluir ou zerar com ele na tela. Chaves VAPID derivadas do `AUTH_SECRET` (trocar o segredo = ativar de novo).
 - O iOS não permite notificação invisível nem só vibração: no modo silencioso ela vibra e mostra o banner. Foco/Não Perturbe pode segurar.
 - Uso no plano grátis da Vercel: cada descanso de 150 s gasta cerca de 0,08 das 360 GB-h/mês.
