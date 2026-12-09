@@ -27,10 +27,11 @@ export const viewport: Viewport = {
 /* Cobre o layout claro do Calori com o app em tela cheia. */
 const css = `
 html, body { background: #000; overscroll-behavior: none; overflow: hidden; }
-/* altura fixa pela menor viewport: barra do Safari e teclado não redimensionam.
-   No app instalado não há barra e 100vh é a tela inteira. */
+/* no Safari, altura fixa pela menor viewport: barra e teclado não redimensionam.
+   No app instalado, prende no rodapé: no iOS o 100vh passa da área visível
+   e corta os botões de baixo. */
 #treino { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100svh; }
-@media (display-mode: standalone) { #treino { height: 100vh; } }
+@media (display-mode: standalone) { #treino { bottom: 0; height: auto; } }
 #treino { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #treino button { -webkit-user-select: none; user-select: none; }
 #treino input, #treino textarea, #treino select { font-size: 16px; }
