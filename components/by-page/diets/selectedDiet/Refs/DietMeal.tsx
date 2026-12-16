@@ -10,14 +10,17 @@ import ConfirmDelete from '@/components/ui/ConfirmDelete'
 import EditRef from './createEditRef/EditRef'
 import { useEffect, useState } from 'react'
 import RefTable from './RefTable'
+import type { MealItem } from '@/app/(authenticated)/layout'
 import { useDeleteMeal } from '@/app/data/meals/useDeleteMeal'
 import { MealMacro, useMacroContext } from '@/app/context/useMacroContext'
+import { useFinanceContext } from '@/app/context/useFinanceContext'
 
 export default function DietMeal({ meal }: { meal: MealMacro }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [defaultIndex, setDefaultIndex] = useState(true)
   const { isDeleting, deleteMeal, isSuccess } = useDeleteMeal()
   const { updateMacroForMeal } = useMacroContext()
+  const { setMealItems } = useFinanceContext()
   const selectedMeal = meal?.mealList[currentIndex] || {}
   const goLeft = () => {
     setCurrentIndex(prevIndex =>
@@ -41,6 +44,13 @@ export default function DietMeal({ meal }: { meal: MealMacro }) {
     const macro = selectedMeal?.macro
     updateMacroForMeal(meal.id, macro)
   }, [currentIndex, meal, defaultIndex, selectedMeal?.macro]) // Agora depende de `isFirstLoad`
+
+  // Informa ao modo financeiro quais itens estão valendo nesta refeição.
+  const selectedItems = selectedMeal?.mealListItems
+  useEffect(() => {
+    setMealItems(meal.id, selectedItems as MealItem[] | undefined)
+    return () => setMealItems(meal.id, undefined)
+  }, [meal.id, selectedItems, setMealItems])
 
   const deleteModalName = `deleteMeal${meal.id}`
 

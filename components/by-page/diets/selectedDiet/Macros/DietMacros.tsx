@@ -3,8 +3,13 @@ import React, { useContext, useMemo, useState } from 'react'
 import Toggle from '@/components/ui/Toggle'
 import { useMacroContext } from '@/app/context/useMacroContext'
 import { useWeight } from '@/app/data/user/useWeight'
-import { ModalContext } from '@/components/ui/Modal'
+import Modal, { ModalContext } from '@/components/ui/Modal'
 import { useAnimatedNumber } from '@/hooks/useAnimatedNumber'
+import {
+  PRICES_LIST_MODAL,
+  useFinanceContext
+} from '@/app/context/useFinanceContext'
+import { formatBRL } from '@/utils/finance'
 
 export default function DietMacros() {
   const [currentMetric, setCurrentMetric] = useState<'g/KG' | 'g' | '% kcal'>(
@@ -56,6 +61,60 @@ export default function DietMacros() {
   }, [totalMacros, weight])
 
   const animatedKcal = useAnimatedNumber(data.totalKcal)
+  const finance = useFinanceContext()
+
+  if (finance.enabled) {
+    const { daily, weekly, monthly } = finance.totals
+    const columns = [
+      { emoji: '📅', label: 'Diário', value: daily },
+      { emoji: '🗓️', label: 'Semanal', value: weekly },
+      { emoji: '💰', label: 'Mensal', value: monthly }
+    ]
+    return (
+      <div className='flex flex-col w-full p-4'>
+        <div className='w-full h-fit py-8'>
+          <div className='grid grid-cols-3 max-w-80 m-auto'>
+            {columns.map((c, i) => (
+              <div
+                key={c.label}
+                className={`flex flex-col align-middle text-center ${
+                  i === 1 ? 'border-x-1 border-grey10' : ''
+                }`}
+              >
+                <div className='text-2xl mb-1'>{c.emoji}</div>
+                <div>{c.label}</div>
+                <div className='text-xl text-darkgreen'>
+                  {finance.pricesLoading ? '…' : formatBRL(c.value)}
+                </div>
+              </div>
+            ))}
+          </div>
+          {finance.missingCount > 0 && !finance.pricesLoading && (
+            <div className='text-center mt-4 text-sm'>
+              <Modal.Open opens={PRICES_LIST_MODAL}>
+                <button className='underline text-darkgreen'>
+                  {finance.missingCount}{' '}
+                  {finance.missingCount === 1
+                    ? 'alimento sem preço'
+                    : 'alimentos sem preço'}{' '}
+                  — total parcial
+                </button>
+              </Modal.Open>
+            </div>
+          )}
+        </div>
+        <div className='flex items-center '>
+          <div className='flex w-full bg-grey10 h-[1px]'></div>
+          <div className='w-full flex justify-between flex-col text-center'>
+            <div className='leading-[8px]'>Total</div>
+            <div className='font-black text-4xl'>{animatedKcal}</div>
+            <div className='leading-[8px]'>kcal</div>
+          </div>
+          <div className='flex w-full bg-grey10 h-[1px]'></div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className='flex flex-col w-full p-4'>
