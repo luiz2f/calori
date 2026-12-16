@@ -13,6 +13,12 @@ import MyFoods from './by-page/food/MyFoods'
 import { useUserFoods } from '@/app/data/foods/useUserFoods'
 import { HiMiniHome } from 'react-icons/hi2'
 import { useRouter } from 'next/navigation'
+import PriceForm from './by-page/finance/PriceForm'
+import PricesList from './by-page/finance/PricesList'
+import {
+  PRICES_LIST_MODAL,
+  PRICE_MODAL
+} from '@/app/context/useFinanceContext'
 
 export default function Header({ home = false }: { home?: boolean }) {
   const [profileMenu, setProfileMenu] = useState(false)
@@ -68,6 +74,12 @@ export default function Header({ home = false }: { home?: boolean }) {
       </Modal.Window>
       <Modal.Window name='my-foods'>
         <MyFoods userFoods={userFoods} isLoading={isLoading} />
+      </Modal.Window>
+      <Modal.Window name={PRICES_LIST_MODAL}>
+        <PricesList />
+      </Modal.Window>
+      <Modal.Window name={PRICE_MODAL}>
+        <PriceForm />
       </Modal.Window>
       <Modal.Window name='create-food'>
         <CreateEditFood modalName='create-food' />

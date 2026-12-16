@@ -2,6 +2,7 @@
 
 import { DietProvider } from '@/app/context/useDietContext'
 import { MacroProvider } from '@/app/context/useMacroContext'
+import { FinanceProvider } from '@/app/context/useFinanceContext'
 import Menus from '@/components/ui/Menu'
 import Modal from '@/components/ui/Modal'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -46,7 +47,9 @@ export default function App({ defaultDiet, diets, foods, children }: AppProps) {
       <DietProvider initialDiet={id}>
         <MacroProvider>
           <Modal>
-            <Menus>{children}</Menus>
+            <FinanceProvider>
+              <Menus>{children}</Menus>
+            </FinanceProvider>
           </Modal>
         </MacroProvider>
       </DietProvider>

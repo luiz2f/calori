@@ -4,6 +4,8 @@ import Table from './RefTableModel'
 import RefSlider from './RefSlider'
 import { ModalContext } from '@/components/ui/Modal'
 import { MealVarMacro, useMacroContext } from '@/app/context/useMacroContext'
+import { useFinanceContext } from '@/app/context/useFinanceContext'
+import { sumCosts } from '@/utils/finance'
 import { transformFoodData } from '@/utils/transformFoodData'
 
 export default function RefTable({
@@ -23,6 +25,7 @@ export default function RefTable({
 }) {
   const { open } = useContext(ModalContext)
   const { columns } = useMacroContext()
+  const finance = useFinanceContext()
 
   if (!mealsList || mealsList.length === 0) {
     return (
@@ -72,6 +75,43 @@ export default function RefTable({
     open(`editMealVarCreate${mealId}`)
   }
   const simplifiedData = transformFoodData(meal?.mealListItems)
+
+  if (finance.enabled) {
+    const items = meal?.mealListItems ?? []
+    const { total, missing } = sumCosts(items, finance.prices, finance.unities)
+    return (
+      <Table columns='1fr 76px'>
+        <Table.FinanceHeader
+          onClick={handleOpenVar}
+          name={meal?.name}
+          total={total}
+          missing={missing.size > 0}
+        />
+        <Table.Body>
+          {items.length ? (
+            items.map((item, index) => (
+              <Table.FinanceRow
+                key={item.id ?? index}
+                quantity={simplifiedData?.[index]?.quantity ?? item.quantity}
+                unit={simplifiedData?.[index]?.unit ?? ''}
+                name={item.food.name}
+                cost={finance.costOf(item)}
+                onAddPrice={() => finance.editPrice(item.foodId)}
+              />
+            ))
+          ) : (
+            <Table.NoFood onClick={handleClickNoFood} />
+          )}
+        </Table.Body>
+        <RefSlider
+          onLeft={goLeft}
+          onRight={goRight}
+          length={mealsList?.length}
+          current={currentIndex}
+        />
+      </Table>
+    )
+  }
   const defaultColumns = '1fr 32px 32px 32px 32px'
   const gridColumn = columns || defaultColumns
 

@@ -74,9 +74,11 @@ export const EditFoodRow: React.FC<EditFoodRowProps> = React.memo(
     const [selectedFood, setSelectedFood] = useState(foodDefault || null)
     const [selectedUnity, setSelectedUnity] = useState(unityDefault || null)
     const foodInfo = foods?.find(obj => obj?.id === selectedFood?.value)
-    const unityInfo = foodInfo?.unities?.find(
-      unity => unity?.foodId === selectedFood?.value
-    )
+    // Usa a unidade escolhida (não a primeira do alimento), senão abrir a
+    // refeição troca silenciosamente "un" por "g" em alimentos com 2+ unidades.
+    const unityInfo =
+      foodInfo?.unities?.find(unity => unity?.id === selectedUnity?.value) ??
+      foodInfo?.unities?.[0]
     const [quantity, setQuantity] = useState(food.quantity || 0)
     const unityOptions =
       foodOptions?.find(obj => obj.value === selectedFood?.value)?.unities || []

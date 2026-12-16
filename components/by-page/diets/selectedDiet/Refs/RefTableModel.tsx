@@ -1,5 +1,6 @@
 'use client'
 import React, { createContext, useContext, ReactNode } from 'react'
+import { formatBRL } from '@/utils/finance'
 
 const TableContext = createContext<{ columns: string } | undefined>(undefined)
 
@@ -140,6 +141,112 @@ function Row({
   )
 }
 
+function FinanceHeader({
+  name,
+  total,
+  missing,
+  onClick
+}: {
+  name: string
+  total: number
+  missing: boolean
+  onClick?: () => void
+}) {
+  const context = useContext(TableContext)
+  if (!context) {
+    throw new Error('FinanceHeader must be used within a Table')
+  }
+  return (
+    <div
+      role='row'
+      style={{ gridTemplateColumns: context.columns }}
+      className='grid mt-4 pr-1 pb-[2px] text-darkgreen transition-all duration-fast'
+    >
+      <div
+        className={`text-left align-bottom text-xl font-normal self-end ${
+          onClick ? 'cursor-pointer' : ''
+        }`}
+        onClick={e => {
+          e.stopPropagation()
+          e.preventDefault()
+          onClick?.()
+        }}
+      >
+        {name}
+      </div>
+      <div
+        className={`text-right font-normal align-bottom ${
+          total === 0 ? 'opacity-30' : ''
+        }`}
+      >
+        <div className='text-xs text-grey50'>
+          {missing ? 'parcial' : 'total'}
+        </div>
+        <div>{formatBRL(total)}</div>
+      </div>
+    </div>
+  )
+}
+
+function FinanceRow({
+  quantity,
+  unit,
+  name,
+  cost,
+  onAddPrice
+}: {
+  quantity: number
+  unit: string
+  name: string
+  cost: number | null
+  onAddPrice: () => void
+}) {
+  const context = useContext(TableContext)
+  if (!context) {
+    throw new Error('FinanceRow must be used within a Table')
+  }
+  return (
+    <div
+      role='row'
+      style={{ gridTemplateColumns: context.columns }}
+      className='grid border-b-1 items-center border-white text-sm pr-1 [&>div]:py-1 [&>div]:text-blacklight last:border-b-0 odd:bg-neutralgreen transition-all duration-fast'
+    >
+      <div role='cell' className='pl-2 !text-left !text-black'>
+        <strong>
+          {quantity} {unit}
+        </strong>{' '}
+        - {name}
+      </div>
+      <div role='cell' className='text-right'>
+        {cost == null ? (
+          <button
+            type='button'
+            aria-label={`Cadastrar preço de ${name}`}
+            onClick={e => {
+              e.stopPropagation()
+              onAddPrice()
+            }}
+            className='text-darkgreen font-bold px-2 underline'
+          >
+            +
+          </button>
+        ) : (
+          <button
+            type='button'
+            aria-label={`Atualizar preço de ${name}`}
+            onClick={e => {
+              e.stopPropagation()
+              onAddPrice()
+            }}
+          >
+            {formatBRL(cost)}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function Body({ children }: { children: ReactNode }) {
   return (
     <div role='rowgroup' className='border-y-1 border-grey5'>
@@ -179,6 +286,8 @@ function Footer({ children }: { children?: ReactNode }) {
 // Exportando subcomponentes
 Table.Header = Header
 Table.Row = Row
+Table.FinanceHeader = FinanceHeader
+Table.FinanceRow = FinanceRow
 Table.Body = Body
 Table.Footer = Footer
 Table.NoFood = NoFood

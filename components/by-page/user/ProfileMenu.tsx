@@ -6,6 +6,11 @@ import { IoScale } from 'react-icons/io5'
 import { TbSoupFilled } from 'react-icons/tb'
 import Modal from '../../ui/Modal'
 import Link from 'next/link'
+import { IoWallet } from 'react-icons/io5'
+import {
+  PRICES_LIST_MODAL,
+  useFinanceContext
+} from '@/app/context/useFinanceContext'
 
 export default function ProfileMenu({
   username,
@@ -14,6 +19,7 @@ export default function ProfileMenu({
   username: string
   handler: () => void
 }) {
+  const { enabled, toggle } = useFinanceContext()
   const ref = useOutsideClick<HTMLDivElement>(handler, false)
 
   const buttonStyle = `flex gap-2 cursor-pointer items-center px-4 p-2 transition duration-fast 
@@ -52,6 +58,35 @@ export default function ProfileMenu({
               <span className='text-darkgreen'>Meus Alimentos</span>
             </button>
           </Modal.Open>
+          <button
+            className={buttonStyle}
+            role='switch'
+            aria-checked={enabled}
+            onClick={() => {
+              toggle()
+              handler()
+            }}
+          >
+            <IoWallet />
+            <span className='text-darkgreen'>Modo financeiro</span>
+            <span
+              className={`ml-2 text-xs px-2 rounded-full border-1 ${
+                enabled
+                  ? 'border-lightgreen bg-whitegreen text-darkgreen'
+                  : 'border-grey40 text-grey40'
+              }`}
+            >
+              {enabled ? 'ligado' : 'desligado'}
+            </span>
+          </button>
+          {enabled && (
+            <Modal.Open opens={PRICES_LIST_MODAL}>
+              <button className={buttonStyle} onClick={handler}>
+                <IoWallet />
+                <span className='text-darkgreen'>Preços</span>
+              </button>
+            </Modal.Open>
+          )}
         </div>
       </div>
     </>
