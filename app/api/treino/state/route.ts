@@ -2,6 +2,7 @@ import { auth } from '@/auth'
 import { json } from '@/lib/coach-api/auth'
 import {
   listCustomExercises,
+  listWeightEntries,
   listRoutines,
   listWorkouts
 } from '@/lib/treino/db'
@@ -13,10 +14,11 @@ export async function GET() {
   const userId = (await auth())?.userId
   if (!userId) return json({ error: 'unauthorized' }, 401)
 
-  const [routines, workouts, exercises] = await Promise.all([
+  const [routines, workouts, exercises, weights] = await Promise.all([
     listRoutines(userId),
     listWorkouts(userId),
-    listCustomExercises(userId)
+    listCustomExercises(userId),
+    listWeightEntries(userId)
   ])
-  return json({ userId, routines, workouts, exercises })
+  return json({ userId, routines, workouts, exercises, weights })
 }

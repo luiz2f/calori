@@ -21,6 +21,10 @@ App de registro de treino, só para celular, dentro do Calori: mesmo login, mesm
 | `GET /api/coach/v1/workouts/{id}` | um treino |
 | `GET /api/coach/v1/routines` | `routines`, `absGroups` e `absGroupsProvisional` |
 | `GET /api/coach/v1/exercises?q=supino&limit=` | histórico e e1RM por exercício |
+| `GET /api/coach/v1/weight?days=60` | pesagens, média por dia e tendência (ver `docs/PESO.md`) |
+
+## Peso
+Perfil mostra o histórico de peso (balança bluetooth + manual); ver `docs/PESO.md`.
 
 ## Abdômen do dia
 No fim do treino escolhe-se um grupo (ou nenhum). Grupo = linha de `TrainingRoutine` com id `abs-...`, editado na aba Treinar. Os exercícios entram marcados com `abs` e nunca vão para a rotina. Sem grupo salvo, o app mostra sugestões provisórias copiadas do abdômen das rotinas.

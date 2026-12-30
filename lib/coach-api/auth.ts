@@ -36,13 +36,13 @@ function extractBearer(header: string | null | undefined): string | null {
   return match ? match[1] : null
 }
 
-/** Retorna { userId } se o header Authorization for válido; senão null. */
-export function authenticate(
+function check(
   authorizationHeader: string | null | undefined,
-  env: Env = process.env
+  keyVar: string,
+  env: Env
 ): CoachAuth | null {
   const userId = env.COACH_API_USER_ID?.trim()
-  const allowed = parseAllowedHashes(env.COACH_API_KEY_SHA256)
+  const allowed = parseAllowedHashes(env[keyVar])
   if (!userId || allowed.length === 0) return null
 
   const token = extractBearer(authorizationHeader)
@@ -55,6 +55,25 @@ export function authenticate(
     if (timingSafeEqual(presented, candidate)) ok = true
   }
   return ok ? { userId } : null
+}
+
+/** Retorna { userId } se o header Authorization for válido; senão null. */
+export function authenticate(
+  authorizationHeader: string | null | undefined,
+  env: Env = process.env
+): CoachAuth | null {
+  return check(authorizationHeader, 'COACH_API_KEY_SHA256', env)
+}
+
+/**
+ * Chave da balança: outra chave, outro poder. Só serve em /api/scale (grava
+ * pesagens); a chave do coach (só leitura) não passa aqui e vice-versa.
+ */
+export function authenticateScale(
+  authorizationHeader: string | null | undefined,
+  env: Env = process.env
+): CoachAuth | null {
+  return check(authorizationHeader, 'SCALE_API_KEY_SHA256', env)
 }
 
 export const NO_STORE_HEADERS = {
@@ -80,25 +99,34 @@ export function notFound(): Response {
   return json({ error: 'not_found' }, 404)
 }
 
+function withAuth(
+  authFn: (header: string | null) => CoachAuth | null,
+  tag: string
+) {
+  return <Ctx>(
+    handler: (req: Request, auth: CoachAuth, ctx: Ctx) => Promise<Response>
+  ) =>
+    async (req: Request, ctx: Ctx): Promise<Response> => {
+      const auth = authFn(req.headers.get('authorization'))
+      if (!auth) return unauthorized()
+      try {
+        return await handler(req, auth, ctx)
+      } catch (err) {
+        console.error(
+          `[${tag}] erro interno em`,
+          new URL(req.url).pathname,
+          err instanceof Error ? err.message : 'unknown'
+        )
+        return json({ error: 'internal_error' }, 500)
+      }
+    }
+}
+
 /**
  * Envolve um handler: autentica, executa e trata erros com resposta genérica
  * (sem vazar detalhes nem o header de autorização nos logs).
  */
-export function withCoachAuth<Ctx>(
-  handler: (req: Request, auth: CoachAuth, ctx: Ctx) => Promise<Response>
-) {
-  return async (req: Request, ctx: Ctx): Promise<Response> => {
-    const auth = authenticate(req.headers.get('authorization'))
-    if (!auth) return unauthorized()
-    try {
-      return await handler(req, auth, ctx)
-    } catch (err) {
-      console.error(
-        '[coach-api] erro interno em',
-        new URL(req.url).pathname,
-        err instanceof Error ? err.message : 'unknown'
-      )
-      return json({ error: 'internal_error' }, 500)
-    }
-  }
-}
+export const withCoachAuth = withAuth(h => authenticate(h), 'coach-api')
+
+/** Idem, com a chave da balança. */
+export const withScaleAuth = withAuth(h => authenticateScale(h), 'scale-api')

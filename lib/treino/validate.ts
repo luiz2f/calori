@@ -1,3 +1,4 @@
+import { MAX_KG, MIN_KG, round2 } from '@/lib/peso/rules'
 import type {
   CustomExercise,
   ExerciseEntry,
@@ -5,6 +6,7 @@ import type {
   Op,
   Routine,
   SetEntry,
+  WeightEntry,
   Workout
 } from './types'
 
@@ -130,6 +132,15 @@ function customExercise(v: unknown): CustomExercise {
   }
 }
 
+function weight(v: unknown): WeightEntry {
+  const o = obj(v, 'weight')
+  const kg = num(o.kg, MAX_KG)
+  if (kg === null || kg < MIN_KG) throw new Invalid('kg')
+  const at = date(o.at)
+  if (Date.parse(at) > Date.now() + 10 * 60_000) throw new Invalid('at')
+  return { id: id(o.id), kg: round2(kg), at, source: 'app' }
+}
+
 export function parseOp(v: unknown): Op {
   const o = obj(v, 'op')
   switch (o.op) {
@@ -143,6 +154,10 @@ export function parseOp(v: unknown): Op {
       return { op: 'deleteRoutine', id: id(o.id) }
     case 'putExercise':
       return { op: 'putExercise', data: customExercise(o.data) }
+    case 'putWeight':
+      return { op: 'putWeight', data: weight(o.data) }
+    case 'deleteWeight':
+      return { op: 'deleteWeight', id: id(o.id) }
     default:
       throw new Invalid('op')
   }

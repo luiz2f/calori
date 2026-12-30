@@ -87,6 +87,7 @@ export function formatClock(seconds: number): string {
 /** Aplica operações ainda não sincronizadas por cima do estado do servidor. */
 export function applyOps(state: State, ops: Op[]): State {
   let { routines, workouts, exercises } = state
+  let weights = state.weights ?? []
   const upsert = <T extends { id: string }>(list: T[], item: T) =>
     list.some(x => x.id === item.id)
       ? list.map(x => (x.id === item.id ? item : x))
@@ -99,10 +100,14 @@ export function applyOps(state: State, ops: Op[]): State {
     else if (op.op === 'deleteRoutine')
       routines = routines.filter(r => r.id !== op.id)
     else if (op.op === 'putExercise') exercises = upsert(exercises, op.data)
+    else if (op.op === 'putWeight') weights = upsert(weights, op.data)
+    else if (op.op === 'deleteWeight')
+      weights = weights.filter(w => w.id !== op.id)
   }
   return {
     routines: [...routines].sort((a, b) => a.position - b.position),
     workouts: sortByDateDesc(workouts),
-    exercises
+    exercises,
+    weights: [...weights].sort((a, b) => b.at.localeCompare(a.at))
   }
 }
