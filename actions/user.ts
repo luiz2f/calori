@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/prisma";
+import { logFromCalori } from "@/lib/peso/db";
 import { getSessionId } from "./session";
 
 export async function userWeight() {
@@ -28,6 +29,9 @@ export async function updateWeight(weight: number) {
       bodyfat: 0, // Insira valores padrão ou obtenha valores existentes
     },
   });
+
+  // o histórico de peso (/hevy, coach) também vê o que foi digitado aqui
+  if (weight > 0) await logFromCalori(userId, weight);
 
   return bodyInfo.weight;
 }

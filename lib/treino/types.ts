@@ -55,10 +55,20 @@ export type CustomExercise = {
   kind: Kind
 }
 
+/** Pesagem: da balança (scale), digitada no app ou no Calori. */
+export type WeightEntry = {
+  id: string
+  kg: number
+  /** instante ISO */
+  at: string
+  source: string
+}
+
 export type State = {
   routines: Routine[]
   workouts: Workout[]
   exercises: CustomExercise[]
+  weights: WeightEntry[]
 }
 
 export type Op =
@@ -67,3 +77,5 @@ export type Op =
   | { op: 'putRoutine'; data: Routine }
   | { op: 'deleteRoutine'; id: string }
   | { op: 'putExercise'; data: CustomExercise }
+  | { op: 'putWeight'; data: WeightEntry }
+  | { op: 'deleteWeight'; id: string }

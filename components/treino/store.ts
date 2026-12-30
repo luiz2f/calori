@@ -28,7 +28,7 @@ export type Active = {
 
 export type SyncStatus = 'ok' | 'syncing' | 'offline' | 'auth' | 'error'
 
-const EMPTY: State = { routines: [], workouts: [], exercises: [] }
+const EMPTY: State = { routines: [], workouts: [], exercises: [], weights: [] }
 
 export const uid = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 9)
@@ -123,8 +123,10 @@ export function useStore(userId: string) {
   useEffect(() => {
     const cached = read<State | null>(k('state'), null)
     if (cached) {
-      serverRef.current = cached
-      setServer(cached)
+      // espelho gravado antes de existir o peso não tem `weights`
+      const mirror = { ...EMPTY, ...cached }
+      serverRef.current = mirror
+      setServer(mirror)
       setLoaded(true)
     }
     queueRef.current = read<Op[]>(k('queue'), [])

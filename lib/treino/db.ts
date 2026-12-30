@@ -1,4 +1,5 @@
 import prisma from '@/prisma'
+import { deleteWeight, listWeights, putManual } from '@/lib/peso/db'
 import type { Prisma } from '@prisma/client'
 import type {
   CustomExercise,
@@ -6,6 +7,7 @@ import type {
   Kind,
   Op,
   Routine,
+  WeightEntry,
   Workout
 } from './types'
 
@@ -92,6 +94,10 @@ export async function listCustomExercises(
   return rows.map(r => ({ ...r, kind: r.kind as Kind }))
 }
 
+/** Últimas pesagens para o espelho do app (o histórico todo fica no servidor). */
+export const listWeightEntries = (userId: string): Promise<WeightEntry[]> =>
+  listWeights(userId, { limit: 500 })
+
 const json = (v: unknown) => v as Prisma.InputJsonValue
 
 export async function applyOp(userId: string, op: Op): Promise<void> {
@@ -135,6 +141,16 @@ export async function applyOp(userId: string, op: Op): Promise<void> {
       })
       return
     }
+    case 'putWeight':
+      await putManual(userId, {
+        id: op.data.id,
+        kg: op.data.kg,
+        at: new Date(op.data.at)
+      })
+      return
+    case 'deleteWeight':
+      await deleteWeight(userId, op.id)
+      return
     case 'deleteWorkout':
       await prisma.trainingWorkout.deleteMany({
         where: { id: op.id, userId }

@@ -82,7 +82,7 @@ describe('regras do treino', () => {
     expect(next.exercises[0].sets[0]).toEqual({ type: 'normal', kg: 65, reps: null, repMin: 6, repMax: 8 })
   })
   it('fila offline aplica por cima do servidor', () => {
-    const base = { routines: [], workouts: [workout], exercises: [] }
+    const base = { routines: [], workouts: [workout], exercises: [], weights: [] }
     const s = applyOps(base, [{ op: 'deleteWorkout', id: 'w1' }])
     expect(s.workouts).toHaveLength(0)
   })

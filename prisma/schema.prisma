@@ -175,6 +175,7 @@ model User {
   trainingWorkouts  TrainingWorkout[]
   trainingExercises TrainingExercise[]
   trainingPush      TrainingPush?
+  weightLogs        WeightLog[]
   foodPrices        FoodPrice[]
 }
 
@@ -229,6 +230,22 @@ model TrainingExercise {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, name])
+}
+
+// Histórico de peso: balança bluetooth (via /api/scale), app de treino e Calori.
+// Leituras de outra pessoa (fora da faixa esperada) nunca chegam aqui.
+model WeightLog {
+  id         String   @id @default(cuid())
+  userId     String
+  kg         Float
+  measuredAt DateTime
+  /// scale | app | calori
+  source     String
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, measuredAt])
+  @@index([userId, measuredAt])
 }
 
 model TrainingPush {

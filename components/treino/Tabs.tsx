@@ -15,6 +15,7 @@ import type { Routine, Workout } from '@/lib/treino/types'
 import { formatDate, secondsOf } from './Details'
 import type { Store } from './store'
 import { RestAlarmSetting } from './RestAlarm'
+import { WeightCard } from './WeightCard'
 import { Btn, Sheet } from './ui'
 
 const DAY = 86400000
@@ -288,6 +289,7 @@ export function ProfileTab({
           </div>
         ))}
       </div>
+      <WeightCard store={store} />
       <section className='rounded-2xl bg-[#1c1c1e] p-4'>
         <h2 className='mb-2 font-bold'>Séries por músculo (7 dias)</h2>
         {rows.map(([muscle, n]) => (
